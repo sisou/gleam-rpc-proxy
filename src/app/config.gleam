@@ -24,8 +24,14 @@ pub fn rpc_config() -> RpcConfig {
   let assert Ok(rpc_url) = envoy.get("RPC_URL")
   let rpc_username = envoy.get("RPC_USERNAME") |> option.from_result()
   let rpc_password = envoy.get("RPC_PASSWORD") |> option.from_result()
-  let rpc_payload_path =
-    envoy.get("RESULT_PAYLOAD_PATH") |> result.unwrap("") |> string.split(".")
+  // An empty path means `result` is the payload itself. Note that
+  // `string.split("", ".")` returns `[""]`, not `[]`.
+  let rpc_payload_path = case
+    envoy.get("RESULT_PAYLOAD_PATH") |> result.unwrap("")
+  {
+    "" -> []
+    path -> string.split(path, ".")
+  }
   let rpc_method_allowlist = case
     envoy.get("METHOD_ALLOWLIST") |> result.unwrap("")
   {
