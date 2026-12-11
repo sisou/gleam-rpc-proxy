@@ -27,7 +27,7 @@ pub fn rpc_request_decoder() -> Decoder(RpcRequest) {
   use method <- decode.field("method", decode.string)
   use params <- decode.optional_field(
     "params",
-    dynamic.from([]),
+    dynamic.list([]),
     decode.dynamic,
   )
   use id <- decode.field("id", rpc_id_decoder())

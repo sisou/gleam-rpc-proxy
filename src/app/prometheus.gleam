@@ -1,7 +1,46 @@
+import gleam/dynamic.{type Dynamic}
 import gleam/int
-import promgleam/metrics/counter
-import promgleam/metrics/histogram
-import promgleam/registry
+
+/// Thin bindings to the Erlang `prometheus` library (replaces the `promgleam`
+/// package, which pins `gleam_erlang < 1.0`).
+type Registry =
+  String
+
+@external(erlang, "prometheus_ffi", "create_counter")
+fn create_counter(
+  registry: Registry,
+  name: String,
+  help: String,
+  labels: List(String),
+) -> Result(Nil, Dynamic)
+
+@external(erlang, "prometheus_ffi", "increment_counter")
+fn increment_counter(
+  registry: Registry,
+  name: String,
+  label_values: List(String),
+  value: Int,
+) -> Result(Nil, Dynamic)
+
+@external(erlang, "prometheus_ffi", "create_histogram")
+fn create_histogram(
+  registry: Registry,
+  name: String,
+  help: String,
+  labels: List(String),
+  buckets: List(Float),
+) -> Result(Nil, Dynamic)
+
+@external(erlang, "prometheus_ffi", "observe_histogram")
+fn observe_histogram(
+  registry: Registry,
+  name: String,
+  label_values: List(String),
+  value: Float,
+) -> Result(Nil, Dynamic)
+
+@external(erlang, "prometheus_text_format", "format")
+fn print_as_text(registry: Registry) -> String
 
 const registry = "rpc"
 
@@ -15,7 +54,7 @@ const rpc_byte_size_histogram = "rpc_byte_size"
 
 pub fn setup() {
   let assert Ok(_) =
-    counter.create_counter(
+    create_counter(
       registry,
       rpc_requests_counter,
       "Total number of RPC requests",
@@ -23,7 +62,7 @@ pub fn setup() {
     )
 
   let assert Ok(_) =
-    counter.create_counter(
+    create_counter(
       registry,
       rpc_token_counter,
       "Total number of ratelimit tokens consumed",
@@ -31,7 +70,7 @@ pub fn setup() {
     )
 
   let assert Ok(_) =
-    histogram.create_histogram(
+    create_histogram(
       registry,
       rpc_duration_histogram,
       "Duration of RPC requests in seconds",
@@ -40,7 +79,7 @@ pub fn setup() {
     )
 
   let assert Ok(_) =
-    histogram.create_histogram(
+    create_histogram(
       registry,
       rpc_byte_size_histogram,
       "Size of RPC responses in bytes",
@@ -62,7 +101,7 @@ pub fn count_rpc_request(
   is_ok is_ok: Bool,
 ) {
   let assert Ok(_) =
-    counter.increment_counter(
+    increment_counter(
       registry,
       rpc_requests_counter,
       [
@@ -76,10 +115,10 @@ pub fn count_rpc_request(
     )
 
   let assert Ok(_) =
-    counter.increment_counter(registry, rpc_token_counter, [method], tokens)
+    increment_counter(registry, rpc_token_counter, [method], tokens)
 
   let assert Ok(_) =
-    histogram.observe_histogram(
+    observe_histogram(
       registry,
       rpc_duration_histogram,
       [method],
@@ -87,7 +126,7 @@ pub fn count_rpc_request(
     )
 
   let assert Ok(_) =
-    histogram.observe_histogram(
+    observe_histogram(
       registry,
       rpc_byte_size_histogram,
       [method],
@@ -98,5 +137,5 @@ pub fn count_rpc_request(
 }
 
 pub fn print() {
-  registry.print_as_text(registry)
+  print_as_text(registry)
 }

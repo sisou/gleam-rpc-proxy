@@ -39,6 +39,7 @@ pub fn make_request(body: String, opts: RpcConfig) -> Result(String, String) {
     |> result.map_error(fn(err) {
       case err {
         httpc.InvalidUtf8Response -> "Invalid UTF-8 response from RPC server"
+        httpc.ResponseTimeout -> "Timed out waiting for RPC server response"
         httpc.FailedToConnect(ip4, _ip6) -> {
           case ip4 {
             httpc.Posix(code) ->

@@ -4,6 +4,7 @@
 /// based on the path segments. This allows us to keep all of our
 /// application logic in one place, and to easily add new routes.
 ///
+import gleam/bit_array
 import gleam/dynamic.{type Dynamic}
 import gleam/dynamic/decode.{type Decoder}
 import gleam/float
@@ -14,7 +15,6 @@ import gleam/json
 import gleam/list
 import gleam/option.{None, Some}
 import gleam/result
-import gleam/string
 import gleam/time/duration
 import gleam/time/timestamp
 
@@ -104,7 +104,7 @@ fn proxy(req: Request, ctx: Context) -> Response {
         }
         *. 1000.0
         |> float.round()
-      let byte_size = res |> string.byte_size()
+      let byte_size = res |> bit_array.from_string() |> bit_array.byte_size()
 
       io.println(
         "PROXY "
@@ -193,7 +193,9 @@ fn rpc_result_payload_decoder(opts: RpcConfig) -> Decoder(List(Dynamic)) {
   rpc_result_payload_decoder_impl(opts.payload_path)
 }
 
-fn rpc_result_payload_decoder_impl(path: List(String)) -> Decoder(List(Dynamic)) {
+fn rpc_result_payload_decoder_impl(
+  path: List(String),
+) -> Decoder(List(Dynamic)) {
   case path {
     [] -> decode.list(decode.dynamic)
     [field, ..rest] -> {

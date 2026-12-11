@@ -39,9 +39,9 @@ pub type Message {
 
 /// Handle messages sent to the cache actor.
 fn handle_message(
-  message: Message,
   data: #(Store, RatelimitConfig),
-) -> actor.Next(Message, #(Store, RatelimitConfig)) {
+  message: Message,
+) -> actor.Next(#(Store, RatelimitConfig), Message) {
   let #(store, opts) = data
 
   case message {
@@ -79,24 +79,27 @@ fn handle_message(
       }
       actor.continue(#(store, opts))
     }
-    Shutdown -> actor.Stop(process.Normal)
+    Shutdown -> actor.stop()
   }
 }
 
 /// Create a new cache.
 pub fn new(opts: RatelimitConfig) -> Subject(Message) {
-  let assert Ok(actor) = actor.start(#(dict.new(), opts), handle_message)
-  actor
+  let assert Ok(actor.Started(data: subject, ..)) =
+    actor.new(#(dict.new(), opts))
+    |> actor.on_message(handle_message)
+    |> actor.start
+  subject
 }
 
 /// Check remaining tokens for the given IP.
 pub fn check(cache: Cache, ip: String) -> #(Int, Timestamp) {
-  actor.call(cache, Check(_, ip), timeout)
+  actor.call(cache, waiting: timeout, sending: Check(_, ip))
 }
 
 /// Consume tokens from an IP's ratelimit.
 pub fn consume(cache: Cache, ip: String, tokens: Int) -> Ratelimit {
-  actor.call(cache, Consume(_, ip, tokens), timeout)
+  actor.call(cache, waiting: timeout, sending: Consume(_, ip, tokens))
 }
 
 /// Remove cache entries that have expired.

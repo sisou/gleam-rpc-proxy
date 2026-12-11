@@ -1,18 +1,17 @@
 /// The manager is a background process that runs periodic tasks.
 ///
-/// It's designed as an OTP task that runs indefinitely.
+/// It's designed as a linked process that runs indefinitely.
 ///
 import gleam/erlang/process
-import gleam/otp/task
 
 import app/cache.{type Cache}
 
 // One minute
 const sleep_milliseconds = 60_000
 
-/// Start the manager. Creates a new task that will run indefinitely.
+/// Start the manager. Spawns a linked process that will run indefinitely.
 pub fn start(ratelimit_cache: Cache) {
-  task.async(fn() { run(ratelimit_cache) })
+  process.spawn(fn() { run(ratelimit_cache) })
 }
 
 /// Vacuum the ratelimit cache periodically.

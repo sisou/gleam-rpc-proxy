@@ -3,12 +3,12 @@ import gleam/erlang/process
 import app/cache
 import app/config
 import app/context.{Context}
+import app/dotenv
 import app/manager
 import app/prometheus
 import app/router
 import app/storage
 
-import dotenv_gleam
 import mist
 import wisp
 import wisp/wisp_mist
@@ -18,7 +18,7 @@ pub fn main() {
   wisp.configure_logger()
   let secret_key_base = wisp.random_string(64)
 
-  dotenv_gleam.config()
+  dotenv.load()
 
   // Parse configs
   let rpc_config = config.rpc_config()
@@ -57,7 +57,7 @@ pub fn main() {
     |> mist.new
     |> mist.bind(server_config.host)
     |> mist.port(server_config.port)
-    |> mist.start_http
+    |> mist.start
 
   // Sleep forever to allow the server to run
   process.sleep_forever()
